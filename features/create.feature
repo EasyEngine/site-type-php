@@ -103,11 +103,11 @@ Feature: Create a plain php site
 
   Scenario: The php-fpm status and ping endpoints are wired
     Given a php site "bh-site-type-php-1.test" exists
-    Then a GET request to "http://bh-site-type-php-1.test/ee-admin/ping" should return 200
+    Then a GET request to "http://bh-site-type-php-1.test/ee-admin/ping" with the admin-tools login should return 200
     And the response should contain "pong"
-    And a GET request to "http://bh-site-type-php-1.test/ee-admin/status" should return 200
+    And a GET request to "http://bh-site-type-php-1.test/ee-admin/status" with the admin-tools login should return 200
     And the response should contain "pool:"
-    And a GET request to "http://bh-site-type-php-1.test/ee-admin/nginx_status" should return 200
+    And a GET request to "http://bh-site-type-php-1.test/ee-admin/nginx_status" with the admin-tools login should return 200
     And the response should contain "Active connections"
 
   Scenario: Creating the same site twice fails and leaves the first one intact

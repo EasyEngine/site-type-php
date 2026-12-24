@@ -1292,6 +1292,22 @@ class FeatureContext implements Context
 	}
 
 	/**
+	 * /ee-admin/ asks every client outside the global whitelist, the host itself included, for the admin-tools login.
+	 *
+	 * @Then /^a GET request to "([^"]*)" with the admin-tools login should return (\d{3})$/
+	 */
+	public function aGetRequestWithTheAdminToolsLoginShouldReturn( $url, $code )
+	{
+		// The proxy prefers htpasswd/default_admin_tools over htpasswd/default.
+		$rows = self::sqliteRows( "SELECT username, password FROM auth_users WHERE site_url IN ('default_admin_tools', 'default') ORDER BY site_url = 'default', id" );
+		if ( ! $rows ) {
+			throw new Exception( 'Neither a default_admin_tools nor a default auth exists in auth_users.' );
+		}
+		$this->response = $this->httpRequest( $url, [ 'auth' => $rows[0]['username'] . ':' . $rows[0]['password'] ] );
+		$this->theResponseCodeShouldBe( $code );
+	}
+
+	/**
 	 * @Then /^a GET request to "([^"]*)" with certificate verification should return (\d{3})$/
 	 */
 	public function aVerifiedGetRequestShouldReturn( $url, $code )
@@ -1876,6 +1892,9 @@ class FeatureContext implements Context
 		}
 		if ( ! empty( $options['host'] ) ) {
 			curl_setopt( $ch, CURLOPT_HTTPHEADER, [ 'Host: ' . $options['host'] ] );
+		}
+		if ( ! empty( $options['auth'] ) ) {
+			curl_setopt( $ch, CURLOPT_USERPWD, $options['auth'] );
 		}
 		$raw         = curl_exec( $ch );
 		$code        = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE );

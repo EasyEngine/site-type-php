@@ -1303,7 +1303,14 @@ class FeatureContext implements Context
 		if ( ! $rows ) {
 			throw new Exception( 'Neither a default_admin_tools nor a default auth exists in auth_users.' );
 		}
-		$this->response = $this->httpRequest( $url, [ 'auth' => $rows[0]['username'] . ':' . $rows[0]['password'] ] );
+		$options        = [ 'auth' => $rows[0]['username'] . ':' . $rows[0]['password'] ];
+		$this->response = $this->httpRequest( $url, $options );
+		// Same bounded retry as aGetRequestShouldReturn: the proxy reload can lag behind ee.
+		$deadline = time() + 15;
+		while ( (int) $code < 500 && ( $this->response['code'] >= 500 || 0 === $this->response['code'] ) && time() < $deadline ) {
+			sleep( 1 );
+			$this->response = $this->httpRequest( $url, $options );
+		}
 		$this->theResponseCodeShouldBe( $code );
 	}
 
